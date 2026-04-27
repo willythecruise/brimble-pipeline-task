@@ -1,0 +1,29 @@
+# Dependency directories
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+sample-app/node_modules/
+
+# Build outputs
+dist/
+backend/dist/
+frontend/dist/
+
+# OS metadata
+.DS_Store
+
+# DB and local data
+backend/data/*.db
+backend/data/*.db-journal
+
+# Temporary files
+/tmp/deployments/
+/tmp/uploads/
+
+# IDE files
+.vscode/
+.idea/
+
+# Environment variables
+.env
+.env.local

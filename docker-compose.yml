@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  caddy:
+    image: lucaslorentz/caddy-docker-proxy:ci-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - CADDY_INGRESS_NETWORKS=brimble-network
+    networks:
+      - brimble-network
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  buildkit:
+    image: moby/buildkit:latest
+    privileged: true
+    command: --addr tcp://0.0.0.0:1234
+    networks:
+      - brimble-network
+    restart: unless-stopped
+
+  backend:
+    build: 
+      context: ./backend
+    labels:
+      caddy: localhost
+      caddy.route_0: /api/*
+      caddy.route_0.reverse_proxy: "{{upstreams 3000}}"
+    environment:
+      - DATABASE_URL=./data/brimble.db
+      - BUILDKIT_HOST=tcp://buildkit:1234
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - brimble_data:/app/data
+      - brimble_builds:/tmp/deployments
+    networks:
+      - brimble-network
+    restart: unless-stopped
+    depends_on:
+      - buildkit
+
+  frontend:
+    build:
+      context: ./frontend
+    labels:
+      caddy: localhost
+      caddy.route_1: /*
+      caddy.route_1.reverse_proxy: "{{upstreams 80}}"
+    networks:
+      - brimble-network
+    restart: unless-stopped
+
+volumes:
+  brimble_data:
+  brimble_builds:
+
+networks:
+  brimble-network:
+    name: brimble-network
